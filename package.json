@@ -1,0 +1,9 @@
+{
+  "name": "score-card-creator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static web app that draws Qwixx-style score cards from a small text language.",
+  "scripts": {
+    "test": "node --test tests/parser.test.js"
+  }
+}

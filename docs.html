@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Card Description Language: guide and reference</title>
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<aside class="toc">
+  <a class="back" href="index.html">← Back to the editor</a>
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#quick-start">Quick start</a></li>
+    <li><a href="#how-it-works">How a description works</a></li>
+    <li><a href="#rows">Rows</a></li>
+    <li><a href="#cells">Cells: numbers, ranges, text</a></li>
+    <li><a href="#colours">Colours</a></li>
+    <li><a href="#mixed">Mixing colours in a row</a></li>
+    <li><a href="#locks">Locks</a></li>
+    <li><a href="#shuffle">Shuffling</a></li>
+    <li><a href="#footer">Scoring table, penalties, score line</a></li>
+    <li><a href="#labels">Language and labels</a></li>
+    <li><a href="#cards">Several cards</a></li>
+    <li><a href="#printing">Printing and exporting</a></li>
+    <li><a href="#settings">Settings reference</a></li>
+    <li><a href="#comments">Comments and whitespace</a></li>
+    <li><a href="#messages">Errors and warnings</a></li>
+    <li><a href="#recipes">Recipes</a></li>
+    <li><a href="#grammar">Formal grammar</a></li>
+    <li><a href="#cheat-sheet">Cheat sheet</a></li>
+    <li><a href="#faq">FAQ</a></li>
+  </ol>
+</aside>
+
+<main class="doc">
+<h1>Card Description Language</h1>
+<p class="lead">
+  The editor draws score cards for Qwixx-style dice games from a short text description.
+  This page explains that description language from the first line to the last option.
+  Every example below is drawn live by the same code as the editor; click
+  <em>Open in editor</em> under an example to try it yourself.
+</p>
+
+<!-- ================================================================ -->
+<h2 id="quick-start">1. Quick start</h2>
+<p>A card is a list of rows. Each row starts with <code>row</code>, then a colour, then the numbers:</p>
+<pre class="example">row red:    2-12
+row yellow: 2-12
+row green:  12-2
+row blue:   12-2</pre>
+<p>That is the whole classic card. Everything else (the start arrows, the locks, the scoring table,
+  the penalty boxes and the score line) is added for you with sensible defaults.</p>
+<p>Three things to remember:</p>
+<ul>
+  <li><code>2-12</code> counts up from 2 to 12; <code>12-2</code> counts down.</li>
+  <li>A colour word colours <em>every cell after it</em>, until the next colour word.</li>
+  <li>Each line starts with a command: <code>row</code>, <code>card</code>, or a setting such as <code>lang</code> or <code>penalties</code>.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="how-it-works">2. How a description works</h2>
+<p>A description is plain text, read one line at a time. Every non-empty line is one <dfn>command</dfn>:
+  the first word says what the line does and the rest are its values.</p>
+<table>
+  <thead><tr><th>Kind of line</th><th>Example</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Row</td><td><code>row red: 2-12</code></td><td>Adds a row of cells to the card.</td></tr>
+    <tr><td>Card</td><td><code>card "Mixed"</code></td><td>Starts a new card (only needed for several cards in one description).</td></tr>
+    <tr><td>Setting</td><td><code>penalties 3</code></td><td>Changes how the card looks, e.g. the number of penalty boxes.</td></tr>
+    <tr><td>Colour definition</td><td><code>color mint #2bb39b</code></td><td>Adds or changes a named colour.</td></tr>
+    <tr><td>Comment</td><td><code># a note to self</code></td><td>Ignored.</td></tr>
+  </tbody>
+</table>
+<p>Commands are not case sensitive (<code>ROW Red: 2-12</code> works), and spacing does not matter
+  except that words must be separated by at least one space.</p>
+
+<p>From top to bottom, a finished card has:</p>
+<ol>
+  <li><strong>Rows</strong>: one per <code>row</code> line, in the order you write them. Each has a black start arrow on the left and a lock at the end.</li>
+  <li><strong>Scoring table</strong> (<em>Kruisjes / Punten</em>): how many points a number of crosses is worth.</li>
+  <li><strong>Penalty boxes</strong> (<em>Elke mislukte worp: -5</em>) on the right of the scoring table.</li>
+  <li><strong>Score line</strong>: one box per colour, then minus penalties, equals the total.</li>
+</ol>
+
+<!-- ================================================================ -->
+<h2 id="rows">3. Rows</h2>
+<p>The general form of a row is:</p>
+<pre class="syntax">row [options] [:] cells…</pre>
+<ul>
+  <li><code>row</code> is the command.</li>
+  <li>The colon is <strong>optional</strong> and purely decoration: <code>row red: 2-12</code> and <code>row red 2-12</code> mean the same.
+    The convention in this guide is to put the colon after the row's main colour.</li>
+  <li><em>cells</em> is a list of numbers, ranges, text cells, colour words and shuffles (see the next sections).</li>
+  <li>The only row option is <code>lock=…</code>, see <a href="#locks">Locks</a>. It may stand anywhere in the line.</li>
+</ul>
+<p>Rows do not need the same number of cells. A card can have any number of rows (one, four, eight…).
+  The card simply grows to fit its longest row.</p>
+<pre class="example">row red: 2-12
+row blue: 2 4 6 8 10 12
+row green: 3 5 7 9 11</pre>
+
+<!-- ================================================================ -->
+<h2 id="cells">4. Cells: numbers, ranges, text</h2>
+<table>
+  <thead><tr><th>Write</th><th>You get</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>7</code></td><td>one cell showing 7</td><td>Any whole number 0 or more.</td></tr>
+    <tr><td><code>2-12</code></td><td>2, 3, 4 … 12</td><td>Counts up.</td></tr>
+    <tr><td><code>12-2</code></td><td>12, 11, 10 … 2</td><td>Counts down.</td></tr>
+    <tr><td><code>2..12</code></td><td>same as <code>2-12</code></td><td>Alternative spelling.</td></tr>
+    <tr><td><code>5-5</code></td><td>just 5</td><td>A range of one.</td></tr>
+    <tr><td><code>"A"</code></td><td>a cell showing A</td><td>Any text in double quotes: letters, symbols, emoji, <code>"10+"</code>. Long text is squeezed to fit.</td></tr>
+    <tr><td><code>""</code></td><td>an empty cell</td><td>Useful for a blank box to write in.</td></tr>
+    <tr><td><code>|</code> or <code>,</code></td><td>nothing</td><td>Optional separators to make long rows easier to read.</td></tr>
+  </tbody>
+</table>
+<p>You can mix all of these freely:</p>
+<pre class="example">row red: 2 3 4-6 "★" 8..10 "" 12</pre>
+<p>Numbers outside 2–12 are allowed, but the editor shows a <a href="#messages">warning</a> because two dice can never roll them.
+  Repeating a number in a row is also allowed and also gives a warning.</p>
+
+<!-- ================================================================ -->
+<h2 id="colours">5. Colours</h2>
+<p>Every cell needs a colour. A <dfn>colour word</dfn> in a row sets the colour for all the cells that follow it in that row.
+  A row has no colour until you give it one, so <code>row: 2-12</code> on its own is an error.</p>
+
+<h3>Built-in colours</h3>
+<div id="palette" class="palette"></div>
+<p><code>gray</code> is accepted for <code>grey</code> and <code>violet</code> for <code>purple</code>.</p>
+
+<h3>Hex colours</h3>
+<p>You can also write any colour directly as a hex code, e.g. <code>row #ff6f00: 2-12</code>.
+  Short codes like <code>#f60</code> work too.</p>
+
+<h3>Defining your own colours</h3>
+<pre class="syntax">color &lt;name&gt; &lt;#hex&gt; [&lt;#text-hex&gt;]</pre>
+<p>This creates a new colour name, or changes a built-in one. The optional second code is the colour of
+  the <em>numbers</em>; leave it out to use the same colour. A separate number colour is handy for light
+  colours, where numbers in the band colour would be hard to read (the built-in yellow does this).</p>
+<pre class="example">color mint  #2bb39b
+color sand  #f2d27a #b88a12
+color red   #b0001e          # make red darker on this card
+row red:  2-12
+row sand: 2-12
+row mint: 12-2</pre>
+<p><code>colour</code> is accepted as a spelling of <code>color</code>. Colour names may use letters, digits,
+  <code>-</code> and <code>_</code>, and must start with a letter. A <code>color</code> line can stand anywhere in the
+  card, even after the rows that use it.</p>
+
+<!-- ================================================================ -->
+<h2 id="mixed">6. Mixing colours in a row</h2>
+<p>Because a colour word only changes the colour of the cells <em>after</em> it, you can switch colours as often as you like
+  within one row. The coloured band behind the cells follows the cell colours.</p>
+<pre class="example">row: yellow 2-4  | blue 5 6   | green 7-10 | red 11 12
+row: red 2 3     | green 4-7  | blue 8 9   | yellow 10-12
+row: blue 12-10  | yellow 9-7 | red 6-4    | green 3 2
+row: green 12 11 | red 10-7   | yellow 6 5 | blue 4-2</pre>
+<p>Here no colour stands before the colon, so the row starts with no colour and the first word after the colon sets it.
+  <code>row yellow: 2-4 blue 5 6</code> would mean exactly the same as the first row's first two parts.
+  The <code>|</code> characters are optional separators that only make the line easier to read.</p>
+<p>On a mixed card, the score line shows one box per colour used, in the fixed order red, yellow, green, blue, …
+  (see <a href="#footer">score line</a>).</p>
+
+<!-- ================================================================ -->
+<h2 id="locks">7. Locks</h2>
+<p>Each row ends with an open padlock. By default the lock takes the colour of the row's <strong>last cell</strong>.
+  Change it with the <code>lock=</code> option:</p>
+<table>
+  <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td>(nothing)</td><td>Lock in the colour of the last cell.</td></tr>
+    <tr><td><code>lock=blue</code></td><td>Lock in blue (any colour name or <code>#hex</code>).</td></tr>
+    <tr><td><code>lock=none</code></td><td>No lock on this row.</td></tr>
+  </tbody>
+</table>
+<pre class="example">row red lock=none:  2-12
+row: yellow 2-11 lock=red 12
+row green: 12-2 lock=#000</pre>
+<p>Write <code>lock=…</code> without spaces around the <code>=</code>.</p>
+
+<!-- ================================================================ -->
+<h2 id="shuffle">8. Shuffling</h2>
+<p><code>shuffle( … )</code> puts the cells inside the parentheses in a random order. Cells keep their own colour,
+  so you can shuffle colours and numbers together.</p>
+<pre class="example">seed 7
+row red:    shuffle(2-12)
+row yellow: 2 3 shuffle(4-10) 11 12
+row: shuffle(red 2-4 yellow 5-7 green 8-10 blue 11 12)</pre>
+<ul>
+  <li>The order is random but <strong>repeatable</strong>: the same description always gives the same card,
+    so the card does not change while you type, and a share link always shows the same card.</li>
+  <li>The <code>seed</code> setting picks which random order you get. Change it (to any number or word) to get a new
+    card; keep it to get the same card again: <code>seed 42</code>, <code>seed party-night</code>.</li>
+  <li>Without a <code>seed</code>, each card uses its position (card 1, card 2, …) as the seed, so cards in one
+    description differ from each other.</li>
+  <li>The rows of a card are shuffled one after the other with the same random sequence, so four
+    <code>shuffle(2-12)</code> rows give four different orders.</li>
+  <li>A colour word inside a shuffle only applies inside it. A shuffle starts with the colour that was active before it.</li>
+  <li>Shuffles may be nested: <code>shuffle(red 2 3 shuffle(4-6))</code>.</li>
+</ul>
+<p>Tip: once you like a shuffled card, you can keep it exactly as is by copying its numbers into a fixed row such as
+  <code>row red: 10 6 2 8 3 4 12 5 9 7 11</code>.</p>
+
+<!-- ================================================================ -->
+<h2 id="footer">9. Scoring table, penalties, score line</h2>
+
+<h3>Scoring table: <code>scoring</code></h3>
+<p>The table under the rows shows the points for a number of crosses (<em>Kruisjes</em>) in one colour.</p>
+<table>
+  <thead><tr><th>Write</th><th>Table</th></tr></thead>
+  <tbody>
+    <tr><td><code>scoring auto</code> (default)</td><td>1x, 2x, 3x … up to the longest row's length plus one (for the lock).
+      Points follow the usual sequence 1, 3, 6, 10, 15, … (n crosses are worth 1+2+…+n). A classic card gets 12 columns: 1 to 78.</td></tr>
+    <tr><td><code>scoring 15</code></td><td>Exactly 15 columns of the usual sequence (up to 120).</td></tr>
+    <tr><td><code>scoring 1 2 4 7 11 16</code></td><td>Your own points: the first number is for 1 cross, the second for 2, and so on.
+      Separate them with spaces or commas.</td></tr>
+    <tr><td><code>scoring none</code></td><td>No table.</td></tr>
+  </tbody>
+</table>
+
+<h3>Penalties: <code>penalties</code> and <code>penalty</code></h3>
+<ul>
+  <li><code>penalties 4</code> sets the number of penalty boxes (default 4, from 0 to 20). <code>penalties 0</code> removes the boxes and the
+    minus box in the score line.</li>
+  <li><code>penalty 5</code> sets the points each box costs (default 5). The label shows it as <em>-5</em>. <code>penalty -5</code> means the same.</li>
+</ul>
+
+<h3>Score line: <code>score</code></h3>
+<table>
+  <thead><tr><th>Write</th><th>Score boxes</th></tr></thead>
+  <tbody>
+    <tr><td><code>score auto</code> (default)</td><td>One box for every colour used in a cell, in the order of the palette: red, yellow, green, blue,
+      purple, orange, pink, teal, brown, grey, black, then your own colours in the order you defined them, then hex colours in the order they appear.</td></tr>
+    <tr><td><code>score blue green red yellow</code></td><td>Exactly these boxes, in this order.</td></tr>
+    <tr><td><code>score none</code></td><td>No colour boxes (the score line still appears if there are penalty boxes).</td></tr>
+  </tbody>
+</table>
+<p>After the colour boxes come <em>−</em> a grey penalty box (only if there are penalty boxes) and <em>=</em> the total box.
+  The score line disappears completely with <code>score none</code> and <code>penalties 0</code>.</p>
+<pre class="example">lang en
+scoring 1 3 6 10 15 21 28
+penalties 2
+penalty 10
+score red blue
+row red:  2-7
+row blue: 7-12</pre>
+
+<!-- ================================================================ -->
+<h2 id="labels">10. Language and labels</h2>
+<p>The texts on the card come in three languages. The default is Dutch, as on the original cards.</p>
+<table>
+  <thead><tr><th>Setting</th><th>Crosses</th><th>Points</th><th>Penalty</th><th>Score</th></tr></thead>
+  <tbody>
+    <tr><td><code>lang nl</code> (default)</td><td>Kruisjes</td><td>Punten</td><td>Elke mislukte worp: -5</td><td>Score</td></tr>
+    <tr><td><code>lang en</code></td><td>Crosses</td><td>Points</td><td>Each failed throw: -5</td><td>Score</td></tr>
+    <tr><td><code>lang de</code></td><td>Kreuze</td><td>Punkte</td><td>Jeder Fehlwurf: -5</td><td>Summe</td></tr>
+  </tbody>
+</table>
+<p>Change any single text with <code>label</code>:</p>
+<pre class="syntax">label crosses "text"
+label points  "text"
+label penalty "text"     # {n} is replaced by the penalty, e.g. -5
+label score   "text"</pre>
+<pre class="example">lang en
+label crosses "Marks"
+label penalty "Missed roll {n}"
+label score "Total"
+row red: 2-12
+row blue: 12-2</pre>
+<p>Use <code>label penalty ""</code> to hide a text completely.</p>
+
+<!-- ================================================================ -->
+<h2 id="cards">11. Several cards in one description</h2>
+<p>Start each card with a <code>card</code> line. Its name (optional, in quotes) is shown above the preview and used for file names.</p>
+<pre class="syntax">card ["name"]</pre>
+<p>The rules:</p>
+<ul>
+  <li>Settings and <code>color</code> lines <strong>before the first <code>card</code> line</strong> apply to <strong>every</strong> card.</li>
+  <li>Settings after a <code>card</code> line apply to <strong>that card only</strong>, and win over the shared settings.</li>
+  <li>Rows written before the first <code>card</code> line form a first card of their own (that is how a description without any
+    <code>card</code> line works). You can name it with <code>title "name"</code>.</li>
+  <li>A card with errors is left out of the preview and the print; the other cards still show.</li>
+</ul>
+<pre class="example">lang en
+penalties 3
+
+card "Up"
+row red:  2-12
+row blue: 2-12
+
+card "Down"
+penalties 5        # only this card has 5 penalty boxes
+row red:  12-2
+row blue: 12-2</pre>
+
+<!-- ================================================================ -->
+<h2 id="printing">12. Printing and exporting</h2>
+<ul>
+  <li><strong>Print cards</strong> prints every card at its real size on A4 paper. By default every card uses the same scale, chosen so
+    the classic card is exactly 148&nbsp;mm wide (the width of A6): a card with longer rows gets wider, a card with fewer rows gets
+    shorter, and the cells are always the same size. The preview shows each card's printed size next to its name. Two classic cards fit
+    on one A4 page. In the print dialog, set the scale to 100% / "actual size" and turn off headers and footers.</li>
+  <li><code>copies 6</code> prints six copies of a card. The preview shows a card once, with ×6 next to its name.</li>
+  <li><code>width 120mm</code> (or <code>12cm</code>, <code>5in</code>) fixes the printed width of a card instead; the height follows.</li>
+  <li><strong>SVG</strong> under each preview downloads a vector file, ideal for a print shop or for editing in Inkscape or Illustrator.</li>
+  <li><strong>PNG</strong> downloads an image at 300 dpi for the printed width.</li>
+  <li><strong>Copy share link</strong> puts your whole description in the link, so anyone who opens it sees your cards. Nothing is uploaded; the page
+    works entirely in your browser, also offline.</li>
+  <li><strong>Save .txt</strong> / <strong>Open .txt</strong> save and load descriptions as files. The editor also remembers your last
+    description in the browser.</li>
+</ul>
+<p>Laminate the printed cards (like the photographed ones) and use a whiteboard marker to play on them again and again.</p>
+
+<!-- ================================================================ -->
+<h2 id="settings">13. Settings reference</h2>
+<p>Settings can appear anywhere inside their card; the order does not matter. If a setting appears twice, the last one wins.</p>
+<table class="ref">
+  <thead><tr><th>Setting</th><th>Values</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>card</code></td><td><code>"name"</code> (optional)</td><td>–</td><td>Start a new card. <a href="#cards">More</a></td></tr>
+    <tr><td><code>title</code></td><td><code>"name"</code></td><td>Card 1, Card 2…</td><td>Name the current card (same as the name after <code>card</code>).</td></tr>
+    <tr><td><code>row</code></td><td>see <a href="#rows">Rows</a></td><td>–</td><td>Add a row.</td></tr>
+    <tr><td><code>color</code> / <code>colour</code></td><td><code>name #hex [#text-hex]</code></td><td>built-in palette</td><td>Define or change a colour. <a href="#colours">More</a></td></tr>
+    <tr><td><code>lang</code></td><td><code>nl</code>, <code>en</code>, <code>de</code></td><td><code>nl</code></td><td>Language of the card's texts.</td></tr>
+    <tr><td><code>label</code></td><td><code>crosses|points|penalty|score "text"</code></td><td>from <code>lang</code></td><td>Replace one text. <code>{n}</code> in the penalty text becomes the penalty.</td></tr>
+    <tr><td><code>scoring</code></td><td><code>auto</code>, <code>none</code>, a count, or a list of points</td><td><code>auto</code></td><td>The crosses/points table. <a href="#footer">More</a></td></tr>
+    <tr><td><code>penalties</code></td><td>0–20</td><td>4</td><td>Number of penalty boxes.</td></tr>
+    <tr><td><code>penalty</code></td><td>a number</td><td>5</td><td>Points per penalty box.</td></tr>
+    <tr><td><code>score</code></td><td><code>auto</code>, <code>none</code>, or a list of colours</td><td><code>auto</code></td><td>Colour boxes in the score line.</td></tr>
+    <tr><td><code>seed</code></td><td>any number or word</td><td>card position</td><td>Which random order <code>shuffle(…)</code> gives.</td></tr>
+    <tr><td><code>arrows</code></td><td><code>on</code>, <code>off</code></td><td><code>on</code></td><td>The black start triangles left of the rows.</td></tr>
+    <tr><td><code>width</code></td><td><code>148mm</code>, <code>15cm</code>, <code>6in</code> (30–600 mm)</td><td>automatic</td><td>Printed width of the card. Automatic: cells the same size as on a 148&nbsp;mm classic card.</td></tr>
+    <tr><td><code>copies</code></td><td>1–100</td><td>1</td><td>How many copies to print.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="comments">14. Comments and whitespace</h2>
+<ul>
+  <li><code>#</code> starts a comment that runs to the end of the line, at the start of a line or after a space:
+    <code>row red: 2-12  # the classic row</code>.</li>
+  <li><code>//</code> works the same way.</li>
+  <li>Inside a row, <code>#</code> directly followed by 3 or 6 hex digits is read as a colour (<code>#f60</code>, <code>#2bb39b</code>), not a comment.
+    Put a space after <code>#</code> in comments to be safe.</li>
+  <li>Empty lines are ignored. Use them to group rows and cards.</li>
+  <li>Indentation is ignored, and so is extra space between words.</li>
+  <li>A <code>#</code> inside quotes is text: <code>"#1"</code>.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="messages">15. Errors and warnings</h2>
+<p>The panel under the editor lists problems with their line number; click one to jump to that line. The line number is highlighted in the gutter too.</p>
+<ul>
+  <li><strong>Errors</strong> (red) mean a card cannot be drawn: an unknown command, an unknown colour, a cell without a colour,
+    a missing <code>)</code>… The card with the error is left out; other cards still show. Most errors suggest a fix, e.g.
+    <em>Unknown colour "gren". Did you mean "green"?</em></li>
+  <li><strong>Warnings</strong> (yellow) never stop the card from being drawn. They point at things that are probably a mistake:
+    numbers two dice can't roll (below 2 or above 12), a number repeated within a row, a colour word at the end of a row with no cells after it,
+    or a very long row.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="recipes">16. Recipes</h2>
+
+<h3>The three photographed cards</h3>
+<p>Classic, mixed colours and shuffled numbers, as found in the box:</p>
+<pre class="example">card "Classic"
+row red:    2-12
+row yellow: 2-12
+row green:  12-2
+row blue:   12-2
+
+card "Mixed colours"
+row: yellow 2-4  | blue 5 6   | green 7-10 | red 11 12
+row: red 2 3     | green 4-7  | blue 8 9   | yellow 10-12
+row: blue 12-10  | yellow 9-7 | red 6-4    | green 3 2
+row: green 12 11 | red 10-7   | yellow 6 5 | blue 4-2
+
+card "Shuffled numbers"
+row red:    10 6 2 8 3 4 12 5 9 7 11
+row yellow: 9 12 4 6 7 2 5 8 11 3 10
+row green:  8 2 10 12 6 9 7 4 5 11 3
+row blue:   5 7 11 9 12 3 8 10 2 6 4</pre>
+
+<h3>A new random card every game night</h3>
+<pre class="example">card "Game night"
+seed 2026-12-04       # change the seed for a new card
+copies 4              # one for every player
+row red:    shuffle(2-12)
+row yellow: shuffle(2-12)
+row green:  shuffle(2-12)
+row blue:   shuffle(2-12)</pre>
+
+<h3>Everything shuffled</h3>
+<p>Each row has every number once, and the colours are spread at random too.</p>
+<pre class="example">seed rainbow
+row: shuffle(red 2-4 yellow 5-7 green 8-10 blue 11 12)
+row: shuffle(red 5-7 yellow 8-10 green 11 12 blue 2-4)
+row: shuffle(red 8-10 yellow 11 12 green 2-4 blue 5-7)
+row: shuffle(red 11 12 yellow 2-4 green 5-7 blue 8-10)</pre>
+
+<h3>Six colours</h3>
+<pre class="example">lang en
+color mint #2bb39b
+row red:    2-12
+row orange: 2-12
+row yellow: 2-12
+row mint:   12-2
+row blue:   12-2
+row purple: 12-2</pre>
+
+<h3>Middle-out rows</h3>
+<p>Rows that start at 7, the most likely roll, and work outwards.</p>
+<pre class="example">row red:    7 6 8 5 9 4 10 3 11 2 12
+row yellow: 7 8 6 9 5 10 4 11 3 12 2
+row green:  7 6 8 5 9 4 10 3 11 2 12
+row blue:   7 8 6 9 5 10 4 11 3 12 2</pre>
+
+<h3>A short, quick game</h3>
+<pre class="example">lang en
+scoring 1 2 4 7 11 16 22
+penalties 3
+row red:    2 4 6 8 10 12
+row yellow: 2 4 6 8 10 12
+row green:  3 5 7 9 11
+row blue:   3 5 7 9 11</pre>
+
+<h3>Plain look for a black and white printer</h3>
+<pre class="example">color red    #222
+color yellow #555
+color green  #888
+color blue   #aaa #444
+arrows off
+row red:    2-12
+row yellow: 2-12
+row green:  12-2
+row blue:   12-2</pre>
+
+<!-- ================================================================ -->
+<h2 id="grammar">17. Formal grammar</h2>
+<p>For the precise rules, here is the language in EBNF. Keywords are case-insensitive. Text after <code>#</code> or <code>//</code>
+  at the start of a line or after whitespace is a comment (except <code>#</code> followed by a hex colour inside a line).</p>
+<pre class="syntax">description  = { line } ;
+line         = [ command ] [ comment ] NEWLINE ;
+
+command      = card | title | row | colourdef | setting ;
+card         = "card" [ name ] ;
+title        = "title" name ;
+name         = QUOTED | WORDS ;
+
+row          = "row" { item } ;                (* the first ":" is ignored *)
+item         = colour | cell | range | shuffle | option | "|" | "," ;
+colour       = COLOURNAME | HEX ;              (* colours the following cells *)
+cell         = NUMBER | QUOTED ;
+range        = NUMBER ( "-" | ".." ) NUMBER ;  (* up or down, inclusive *)
+shuffle      = "shuffle" "(" { item } ")" ;    (* nesting allowed, no options inside *)
+option       = "lock=" ( COLOURNAME | HEX | "none" ) ;
+
+colourdef    = ( "color" | "colour" ) IDENT HEX [ HEX ] ;
+
+setting      = "lang"      ( "nl" | "en" | "de" )
+             | "label"     ( "crosses" | "points" | "penalty" | "score" ) name
+             | "scoring"   ( "auto" | "none" | NUMBER | NUMBER NUMBER { NUMBER } )
+             | "penalties" NUMBER
+             | "penalty"   [ "-" | "+" ] NUMBER
+             | "score"     ( "auto" | "none" | colour { colour } )
+             | "seed"      name
+             | "arrows"    ( "on" | "off" )
+             | "width"     DECIMAL [ "mm" | "cm" | "in" ]
+             | "copies"    NUMBER ;
+
+NUMBER       = digit { digit } ;
+HEX          = "#" 3 or 6 hex digits ;
+IDENT        = letter { letter | digit | "-" | "_" } ;
+QUOTED       = '"' { any character except '"' } '"' ;</pre>
+
+<!-- ================================================================ -->
+<h2 id="cheat-sheet">18. Cheat sheet</h2>
+<pre class="syntax cheat"># comment                          // also a comment
+card "Name"                        start a new card (optional)
+row red: 2-12                      red cells 2…12, lock in red
+row green: 12-2                    counting down
+row: yellow 2-4 | blue 5 6 | red 7-12      mixed colours ( | is optional)
+row red: 10 6 2 8 3 4 12 5 9 7 11  any order
+row red: shuffle(2-12)             random order (see seed)
+row: shuffle(red 2-6 blue 7-12)    shuffle colours and numbers
+row red: 2-12 "★" ""               text cell and empty cell
+row red lock=none: 2-12            no lock     (lock=blue: blue lock)
+row #ff6f00: 2-12                  hex colour
+
+color mint #2bb39b [#text]         new or changed colour
+lang nl | en | de                  card language   (default nl)
+label penalty "Missed {n}"         replace a text (crosses/points/penalty/score)
+scoring auto | none | 12 | 1 3 6 10 ...    points table
+penalties 4                        number of penalty boxes
+penalty 5                          points per penalty box
+score auto | none | red blue ...   colour boxes in the score line
+seed 42                            pick a different random shuffle
+arrows on | off                    start triangles
+width 148mm                        fixed printed width (default: automatic)
+copies 4                           copies to print</pre>
+
+<!-- ================================================================ -->
+<h2 id="faq">19. FAQ</h2>
+<dl>
+  <dt>My yellow numbers are hard to read on paper.</dt>
+  <dd>Give yellow a darker number colour: <code>color yellow #f4c300 #b88a00</code>.</dd>
+
+  <dt>Why does my shuffled card stay the same when I edit it?</dt>
+  <dd>On purpose: shuffles are tied to the <code>seed</code>, so the card doesn't jump around while you type and a share link
+    always shows the same card. Change the seed for a new order.</dd>
+
+  <dt>Why does the scoring table go up to 12x when my rows have 11 cells?</dt>
+  <dd>Closing a row with the lock counts as an extra cross, so the table goes one further than the longest row.
+    Use <code>scoring 11</code> or your own list to change it.</dd>
+
+  <dt>The score line has boxes in a different order than my rows.</dt>
+  <dd>With <code>score auto</code> the boxes follow the palette order (red, yellow, green, blue, …), as on the original cards,
+    whatever order the rows are in. Write <code>score blue green red yellow</code> to choose the order yourself.</dd>
+
+  <dt>Can I use the cards without internet?</dt>
+  <dd>Yes. Download the folder and open <code>index.html</code>; everything runs in the browser. Share links work as long as the
+    other person has the page too.</dd>
+
+  <dt>The printed card is the wrong size.</dt>
+  <dd>Set the print dialog's scale to 100% (also called "actual size", not "fit to page"). To force an exact size, use the <code>width</code> setting.</dd>
+</dl>
+
+<footer class="docfoot"><a href="index.html">← Back to the editor</a></footer>
+</main>
+
+<script src="js/parser.js"></script>
+<script src="js/render.js"></script>
+<script>
+(function () {
+  'use strict';
+  function b64encode(str) {
+    var bytes = new TextEncoder().encode(str), bin = '';
+    bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  // Render every example block live with the real parser and renderer.
+  document.querySelectorAll('pre.example').forEach(function (pre) {
+    var source = pre.textContent;
+    var wrap = document.createElement('div');
+    wrap.className = 'example-wrap';
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    var out = document.createElement('div');
+    out.className = 'example-out';
+    var res = CardLang.parse(source);
+    res.cards.forEach(function (card) {
+      var r = CardRender.renderCard(card);
+      var d = document.createElement('div');
+      d.className = 'example-card';
+      d.innerHTML = r.svg;
+      out.appendChild(d);
+    });
+    res.errors.concat(res.warnings).forEach(function (m) {
+      var p = document.createElement('p');
+      p.className = 'example-msg';
+      p.textContent = 'Line ' + m.line + ': ' + m.message;
+      out.appendChild(p);
+    });
+    var link = document.createElement('a');
+    link.className = 'open-link';
+    link.href = 'index.html#src=' + b64encode(source.replace(/\s+$/, '') + '\n');
+    link.textContent = 'Open in editor →';
+    out.appendChild(link);
+    wrap.appendChild(out);
+  });
+
+  // Built-in palette swatches.
+  var pal = document.getElementById('palette');
+  CardLang.BUILTIN_COLORS.forEach(function (c) {
+    var d = document.createElement('div');
+    d.className = 'swatch';
+    d.innerHTML = '<span class="chip" style="background:' + c[1] + '"></span><code>' + c[0] + '</code><small>' + c[1] +
+      (c[2] !== c[1] ? ' · numbers ' + c[2] : '') + '</small>';
+    pal.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>

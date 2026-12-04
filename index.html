@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Score Card Creator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><rect x="1" y="1" width="30" height="7" rx="2" fill="#d42a30"/><rect x="1" y="9" width="30" height="7" rx="2" fill="#f4c300"/><rect x="1" y="17" width="30" height="7" rx="2" fill="#2f8a3f"/><rect x="1" y="25" width="30" height="6" rx="2" fill="#1f4b9c"/></svg>
+      </span>
+      <div>
+        <h1>Score Card Creator</h1>
+        <p class="tagline">Design and print score cards for Qwixx-style dice games</p>
+      </div>
+    </div>
+    <nav class="actions">
+      <label class="select">
+        <span>Examples</span>
+        <select id="examples">
+          <option value="">Load an example…</option>
+        </select>
+      </label>
+      <button id="share" type="button" title="Copy a link that contains this description">Copy share link</button>
+      <button id="downloadText" type="button" title="Save the description as a .txt file">Save .txt</button>
+      <label class="button" title="Open a .txt description">Open .txt<input id="openText" type="file" accept=".txt,.card,text/plain" hidden></label>
+      <button id="print" type="button" class="primary" title="Print all cards at their real size">Print cards</button>
+      <a class="button" href="docs.html" target="_blank" rel="noopener">Language docs</a>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="editor-pane" aria-label="Card description">
+      <div class="pane-head">
+        <h2>Description</h2>
+        <span class="hint">Live preview · <a href="docs.html#quick-start" target="_blank" rel="noopener">quick start</a> · <a href="docs.html#cheat-sheet" target="_blank" rel="noopener">cheat sheet</a></span>
+      </div>
+      <div class="editor">
+        <pre class="gutter" id="gutter" aria-hidden="true">1</pre>
+        <textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Card description"></textarea>
+      </div>
+      <div class="messages" id="messages" aria-live="polite"></div>
+    </section>
+
+    <section class="preview-pane" aria-label="Preview">
+      <div class="pane-head">
+        <h2>Preview</h2>
+        <span class="hint" id="summary"></span>
+      </div>
+      <div id="preview" class="preview"></div>
+    </section>
+  </main>
+
+  <div id="printArea" class="print-area" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="js/parser.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/examples.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
