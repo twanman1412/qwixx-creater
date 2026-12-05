@@ -203,11 +203,19 @@ textarea {
 
 /* ---- printing ---- */
 .print-area { display: none; }
-@page { size: A4; margin: 10mm; }
+/* A zero page margin leaves the browser no room to draw its own header and
+   footer (title, URL, page number, date). The 10mm margin is recreated as
+   padding on the print area, cloned onto every page it spans. */
+@page { size: A4; margin: 0; }
 @media print {
+  html, body { margin: 0; padding: 0; }
   body { background: #fff; display: block; }
   .topbar, .layout, .toast { display: none !important; }
   .print-area {
+    padding: 10mm;
+    box-sizing: border-box;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
     display: flex;
     flex-wrap: wrap;
     gap: 6mm;
