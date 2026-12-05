@@ -63,10 +63,10 @@
         '# Shuffle colours and numbers together: every cell keeps its colour.',
         'card "Chaos"',
         'seed confetti',
-        'row: shuffle(red 2-4 yellow 5-7 green 8-10 blue 11 12)',
-        'row: shuffle(red 2 3 yellow 4-6 green 7-9 blue 10-12)',
-        'row: shuffle(red 10-12 yellow 7-9 green 4-6 blue 2 3)',
-        'row: shuffle(red 5-7 yellow 2-4 green 11 12 blue 8-10)',
+        'row: lock=red    | shuffle(red 2-4 yellow 5-7 green 8-10 blue 11 12)',
+        'row: lock=yellow | shuffle(red 2 3 yellow 4-6 green 7-9 blue 10-12)',
+        'row: lock=blue   | shuffle(red 10-12 yellow 7-9 green 4-6 blue 2 3)',
+        'row: lock=green  | shuffle(red 5-7 yellow 2-4 green 11 12 blue 8-10)',
         ''
       ].join('\n')
     },
