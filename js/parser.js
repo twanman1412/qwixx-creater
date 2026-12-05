@@ -26,8 +26,11 @@
     ['teal', '#14918f', '#14918f'],
     ['brown', '#8a5a2b', '#8a5a2b'],
     ['grey', '#7a7f87', '#6b7078'],
-    ['black', '#222222', '#222222']
+    ['black', '#222222', '#222222'],
+    ['white', '#ececec', '#4a4a4a']
   ];
+  // A cell may be split into at most this many colours (e.g. red/blue).
+  var MAX_CELL_COLORS = 4;
   var COLOR_ALIASES = { gray: 'grey', violet: 'purple' };
 
   var LANGS = {
@@ -386,6 +389,7 @@
       if (opt) {
         var val = opt[2].toLowerCase();
         if (!val) { err(lineNo, '"lock=" needs a colour or none, e.g. lock=red.'); continue; }
+        if (val.indexOf('/') >= 0) { err(lineNo, '"lock=' + val + '": a lock has a single colour, e.g. lock=red.'); continue; }
         row.lock = val;
         continue;
       }
@@ -408,14 +412,20 @@
         pendingColor = null;
         continue;
       }
-      if (/^[a-z#][a-z0-9_#-]*$/i.test(w)) {
+      if (/^[a-z#][a-z0-9_#-]*(\/[a-z#][a-z0-9_#-]*)*$/i.test(w)) {
         // A colour word (resolved later, once all `color` definitions are known).
+        // red/blue makes multicolour cells, split into equal vertical stripes.
+        var parts = lw.split('/');
+        if (parts.length > MAX_CELL_COLORS) {
+          err(lineNo, '"' + w + '": a cell can have at most ' + MAX_CELL_COLORS + ' colours.');
+          continue;
+        }
         colorState[colorState.length - 1] = lw;
-        row.colorRefs.push(lw);
+        parts.forEach(function (p) { row.colorRefs.push(p); });
         pendingColor = lw;
         continue;
       }
-      err(lineNo, 'Cannot understand "' + w + '" in row. Expected numbers (7), ranges (2-12), colours (red), "text" or shuffle(...).');
+      err(lineNo, 'Cannot understand "' + w + '" in row. Expected numbers (7), ranges (2-12), colours (red or red/blue), "text" or shuffle(...).');
     }
     if (stack.length > 1) err(lineNo, 'shuffle( is missing its closing ")".');
     row.trailingColor = pendingColor;
@@ -446,6 +456,10 @@
 
     function resolveColor(name, line) {
       if (!name) return null;
+      if (name.indexOf('/') >= 0) {
+        err(line, '"' + name + '": only cells can have several colours; use a single colour here.');
+        return undefined;
+      }
       var n = COLOR_ALIASES[name] || name;
       if (palette.has(n)) return palette.get(n);
       var hex = normHex(n);
@@ -496,14 +510,18 @@
           ok = false;
           return null;
         }
-        var col = resolveColor(c.color, c.line);
-        if (!col) { ok = false; return null; }
-        return { text: c.text, num: c.num, color: col };
+        var cols = c.color.split('/').map(function (name) { return resolveColor(name, c.line); });
+        if (cols.some(function (x) { return !x; })) { ok = false; return null; }
+        // `color` is the first (leftmost) colour; `colors` lists every stripe.
+        return { text: c.text, num: c.num, color: cols[0], colors: cols };
       });
       var lock = null;
       if (r.lock === 'none' || r.lock === 'off') lock = null;
       else if (r.lock) { lock = resolveColor(r.lock, r.line) || null; if (!lock) ok = false; }
-      else if (cells.length && cells[cells.length - 1]) lock = cells[cells.length - 1].color;
+      else if (cells.length && cells[cells.length - 1]) {
+        var lastCols = cells[cells.length - 1].colors;
+        lock = lastCols[lastCols.length - 1]; // the stripe next to the lock
+      }
 
       // Friendly warnings (never block rendering).
       var nums = flat.filter(function (c) { return typeof c.num === 'number'; }).map(function (c) { return c.num; });
@@ -536,7 +554,9 @@
     var scoreColors = [];
     if (settings.score.mode === 'auto') {
       var used = {};
-      rows.forEach(function (r) { r.cells.forEach(function (c) { used[c.color.name] = true; }); });
+      rows.forEach(function (r) {
+        r.cells.forEach(function (c) { c.colors.forEach(function (col) { used[col.name] = true; }); });
+      });
       order.forEach(function (n) { if (used[n]) scoreColors.push(palette.get(n)); });
     } else if (settings.score.mode === 'list') {
       settings.score.colors.forEach(function (n) {

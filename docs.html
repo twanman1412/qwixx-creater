@@ -17,6 +17,7 @@
     <li><a href="#cells">Cells: numbers, ranges, text</a></li>
     <li><a href="#colours">Colours</a></li>
     <li><a href="#mixed">Mixing colours in a row</a></li>
+    <li><a href="#multicolour">Multicolour cells</a></li>
     <li><a href="#locks">Locks</a></li>
     <li><a href="#shuffle">Shuffling</a></li>
     <li><a href="#footer">Scoring table, penalties, score line</a></li>
@@ -163,7 +164,29 @@ row: green 12 11 | red 10-7   | yellow 6 5 | blue 4-2</pre>
   (see <a href="#footer">score line</a>).</p>
 
 <!-- ================================================================ -->
-<h2 id="locks">7. Locks</h2>
+<h2 id="multicolour">7. Multicolour cells</h2>
+<p>A single cell can have several colours. Join colour words with <code>/</code> (no spaces) and the cells that follow
+  are split into equal vertical stripes, left to right in the order you wrote them. The band, the cell outline and the number
+  all follow the stripes.</p>
+<pre class="example">row: red 2-5 | red/blue 6 7 | blue 8-12
+row: black/grey/white 2-12
+row: green 2-6 | yellow/green/blue/red 7 | blue 8-12</pre>
+<ul>
+  <li><code>red/blue</code> works anywhere a colour word does: before the colon, between cells and inside <code>shuffle( … )</code>.
+    It stays active for the following cells until the next colour word, just like a plain colour.</li>
+  <li>A cell can have up to four colours. Any colour works: built-in names, your own <code>color</code> names and hex codes,
+    e.g. <code>#000/#888/#fff</code>.</li>
+  <li>By default the lock takes the colour of the <strong>rightmost</strong> stripe of the last cell. Use <code>lock=</code> to
+    choose another one; a lock always has a single colour.</li>
+  <li>With <code>score auto</code>, every stripe colour counts as used, so <code>red/blue</code> cells give both a red and a blue
+    score box.</li>
+  <li>Multicolour is only for cells: <code>lock=</code> and <code>score</code> take single colours.</li>
+</ul>
+<p>The built-in <code>white</code> is drawn as a very light grey band with dark grey numbers and outlines, so it stays visible on
+  white paper.</p>
+
+<!-- ================================================================ -->
+<h2 id="locks">8. Locks</h2>
 <p>Each row ends with an open padlock. By default the lock takes the colour of the row's <strong>last cell</strong>.
   Change it with the <code>lock=</code> option:</p>
 <table>
@@ -180,7 +203,7 @@ row green: 12-2 lock=#000</pre>
 <p>Write <code>lock=…</code> without spaces around the <code>=</code>.</p>
 
 <!-- ================================================================ -->
-<h2 id="shuffle">8. Shuffling</h2>
+<h2 id="shuffle">9. Shuffling</h2>
 <p><code>shuffle( … )</code> puts the cells inside the parentheses in a random order. Cells keep their own colour,
   so you can shuffle colours and numbers together.</p>
 <pre class="example">seed 7
@@ -203,7 +226,7 @@ row: shuffle(red 2-4 yellow 5-7 green 8-10 blue 11 12)</pre>
   <code>row red: 10 6 2 8 3 4 12 5 9 7 11</code>.</p>
 
 <!-- ================================================================ -->
-<h2 id="footer">9. Scoring table, penalties, score line</h2>
+<h2 id="footer">10. Scoring table, penalties, score line</h2>
 
 <h3>Scoring table: <code>scoring</code></h3>
 <p>The table under the rows shows the points for a number of crosses (<em>Kruisjes</em>) in one colour.</p>
@@ -231,7 +254,7 @@ row: shuffle(red 2-4 yellow 5-7 green 8-10 blue 11 12)</pre>
   <thead><tr><th>Write</th><th>Score boxes</th></tr></thead>
   <tbody>
     <tr><td><code>score auto</code> (default)</td><td>One box for every colour used in a cell, in the order of the palette: red, yellow, green, blue,
-      purple, orange, pink, teal, brown, grey, black, then your own colours in the order you defined them, then hex colours in the order they appear.</td></tr>
+      purple, orange, pink, teal, brown, grey, black, white, then your own colours in the order you defined them, then hex colours in the order they appear.</td></tr>
     <tr><td><code>score blue green red yellow</code></td><td>Exactly these boxes, in this order.</td></tr>
     <tr><td><code>score none</code></td><td>No colour boxes (the score line still appears if there are penalty boxes).</td></tr>
   </tbody>
@@ -247,7 +270,7 @@ row red:  2-7
 row blue: 7-12</pre>
 
 <!-- ================================================================ -->
-<h2 id="labels">10. Language and labels</h2>
+<h2 id="labels">11. Language and labels</h2>
 <p>The texts on the card come in three languages. The default is Dutch, as on the original cards.</p>
 <table>
   <thead><tr><th>Setting</th><th>Crosses</th><th>Points</th><th>Penalty</th><th>Score</th></tr></thead>
@@ -271,7 +294,7 @@ row blue: 12-2</pre>
 <p>Use <code>label penalty ""</code> to hide a text completely.</p>
 
 <!-- ================================================================ -->
-<h2 id="cards">11. Several cards in one description</h2>
+<h2 id="cards">12. Several cards in one description</h2>
 <p>Start each card with a <code>card</code> line. Its name (optional, in quotes) is shown above the preview and used for file names.</p>
 <pre class="syntax">card ["name"]</pre>
 <p>The rules:</p>
@@ -295,7 +318,7 @@ row red:  12-2
 row blue: 12-2</pre>
 
 <!-- ================================================================ -->
-<h2 id="printing">12. Printing and exporting</h2>
+<h2 id="printing">13. Printing and exporting</h2>
 <ul>
   <li><strong>Print cards</strong> prints every card at its real size on A4 paper. By default every card uses the same scale, chosen so
     the classic card is exactly 148&nbsp;mm wide (the width of A6): a card with longer rows gets wider, a card with fewer rows gets
@@ -313,7 +336,7 @@ row blue: 12-2</pre>
 <p>Laminate the printed cards (like the photographed ones) and use a whiteboard marker to play on them again and again.</p>
 
 <!-- ================================================================ -->
-<h2 id="settings">13. Settings reference</h2>
+<h2 id="settings">14. Settings reference</h2>
 <p>Settings can appear anywhere inside their card; the order does not matter. If a setting appears twice, the last one wins.</p>
 <table class="ref">
   <thead><tr><th>Setting</th><th>Values</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -336,7 +359,7 @@ row blue: 12-2</pre>
 </table>
 
 <!-- ================================================================ -->
-<h2 id="comments">14. Comments and whitespace</h2>
+<h2 id="comments">15. Comments and whitespace</h2>
 <ul>
   <li><code>#</code> starts a comment that runs to the end of the line, at the start of a line or after a space:
     <code>row red: 2-12  # the classic row</code>.</li>
@@ -349,7 +372,7 @@ row blue: 12-2</pre>
 </ul>
 
 <!-- ================================================================ -->
-<h2 id="messages">15. Errors and warnings</h2>
+<h2 id="messages">16. Errors and warnings</h2>
 <p>The panel under the editor lists problems with their line number; click one to jump to that line. The line number is highlighted in the gutter too.</p>
 <ul>
   <li><strong>Errors</strong> (red) mean a card cannot be drawn: an unknown command, an unknown colour, a cell without a colour,
@@ -361,7 +384,7 @@ row blue: 12-2</pre>
 </ul>
 
 <!-- ================================================================ -->
-<h2 id="recipes">16. Recipes</h2>
+<h2 id="recipes">17. Recipes</h2>
 
 <h3>The three photographed cards</h3>
 <p>Classic, mixed colours and shuffled numbers, as found in the box:</p>
@@ -438,7 +461,7 @@ row green:  12-2
 row blue:   12-2</pre>
 
 <!-- ================================================================ -->
-<h2 id="grammar">17. Formal grammar</h2>
+<h2 id="grammar">18. Formal grammar</h2>
 <p>For the precise rules, here is the language in EBNF. Keywords are case-insensitive. Text after <code>#</code> or <code>//</code>
   at the start of a line or after whitespace is a comment (except <code>#</code> followed by a hex colour inside a line).</p>
 <pre class="syntax">description  = { line } ;
@@ -451,11 +474,12 @@ name         = QUOTED | WORDS ;
 
 row          = "row" { item } ;                (* the first ":" is ignored *)
 item         = colour | cell | range | shuffle | option | "|" | "," ;
-colour       = COLOURNAME | HEX ;              (* colours the following cells *)
+colour       = single { "/" single } ;         (* colours the following cells; up to 4 parts *)
+single       = COLOURNAME | HEX ;
 cell         = NUMBER | QUOTED ;
 range        = NUMBER ( "-" | ".." ) NUMBER ;  (* up or down, inclusive *)
 shuffle      = "shuffle" "(" { item } ")" ;    (* nesting allowed, no options inside *)
-option       = "lock=" ( COLOURNAME | HEX | "none" ) ;
+option       = "lock=" ( single | "none" ) ;
 
 colourdef    = ( "color" | "colour" ) IDENT HEX [ HEX ] ;
 
@@ -464,7 +488,7 @@ setting      = "lang"      ( "nl" | "en" | "de" )
              | "scoring"   ( "auto" | "none" | NUMBER | NUMBER NUMBER { NUMBER } )
              | "penalties" NUMBER
              | "penalty"   [ "-" | "+" ] NUMBER
-             | "score"     ( "auto" | "none" | colour { colour } )
+             | "score"     ( "auto" | "none" | single { single } )
              | "seed"      name
              | "arrows"    ( "on" | "off" )
              | "width"     DECIMAL [ "mm" | "cm" | "in" ]
@@ -476,7 +500,7 @@ IDENT        = letter { letter | digit | "-" | "_" } ;
 QUOTED       = '"' { any character except '"' } '"' ;</pre>
 
 <!-- ================================================================ -->
-<h2 id="cheat-sheet">18. Cheat sheet</h2>
+<h2 id="cheat-sheet">19. Cheat sheet</h2>
 <pre class="syntax cheat"># comment                          // also a comment
 card "Name"                        start a new card (optional)
 row red: 2-12                      red cells 2…12, lock in red
@@ -485,6 +509,7 @@ row: yellow 2-4 | blue 5 6 | red 7-12      mixed colours ( | is optional)
 row red: 10 6 2 8 3 4 12 5 9 7 11  any order
 row red: shuffle(2-12)             random order (see seed)
 row: shuffle(red 2-6 blue 7-12)    shuffle colours and numbers
+row: red/blue 2-12                 multicolour cells (up to 4: black/grey/white)
 row red: 2-12 "★" ""               text cell and empty cell
 row red lock=none: 2-12            no lock     (lock=blue: blue lock)
 row #ff6f00: 2-12                  hex colour
@@ -502,7 +527,7 @@ width 148mm                        fixed printed width (default: automatic)
 copies 4                           copies to print</pre>
 
 <!-- ================================================================ -->
-<h2 id="faq">19. FAQ</h2>
+<h2 id="faq">20. FAQ</h2>
 <dl>
   <dt>My yellow numbers are hard to read on paper.</dt>
   <dd>Give yellow a darker number colour: <code>color yellow #f4c300 #b88a00</code>.</dd>

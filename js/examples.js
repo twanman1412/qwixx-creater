@@ -71,6 +71,20 @@
       ].join('\n')
     },
     {
+      id: 'multicolour',
+      name: 'Multicolour cells',
+      source: [
+        '# Join colours with / to split cells into stripes (up to four).',
+        '# Each stripe counts for its own colour, so red/yellow scores for both.',
+        'card "Multicolour"',
+        'row: red 2-5       | red/yellow 6 7   | yellow 8-12',
+        'row: yellow 2-4    | yellow/green 5-8 | green 9-12',
+        'row: green 12-9    | green/blue 8-5   | blue 4-2',
+        'row: blue 12 11    | black/grey/white 10-4 | red/yellow/green/blue 3 2',
+        ''
+      ].join('\n')
+    },
+    {
       id: 'six',
       name: 'Six colours, English',
       source: [

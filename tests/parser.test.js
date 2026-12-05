@@ -148,3 +148,41 @@ test('physical size: classic card is 148 mm by default, width overrides', () => 
   const fixed = parse('width 10cm\nrow red: 2-6').cards[0];
   assert.strictEqual(renderCard(fixed).widthMm, 100);
 });
+
+test('multicolour cells', () => {
+  const r = parse('row: red 2 3 | red/blue 4 5 | black/grey/white 6');
+  assert.deepStrictEqual(r.errors, []);
+  const row = r.cards[0].rows[0];
+  assert.deepStrictEqual(row.cells.map((c) => c.colors.map((x) => x.name).join('/')),
+    ['red', 'red', 'red/blue', 'red/blue', 'black/grey/white']);
+  assert.strictEqual(row.cells[2].color.name, 'red'); // first stripe
+  assert.strictEqual(row.lock.name, 'white'); // rightmost stripe of the last cell
+  assert.deepStrictEqual(r.cards[0].scoreColors.map((x) => x.name), ['red', 'blue', 'grey', 'black', 'white']);
+});
+
+test('multicolour cells: aliases, hex, custom colours and shuffle', () => {
+  const r = parse('color mint #2bb39b\nseed 1\nrow: gray/#f00/mint 2 shuffle(red/blue 3-5)');
+  assert.deepStrictEqual(r.errors, []);
+  const cells = r.cards[0].rows[0].cells;
+  assert.deepStrictEqual(cells[0].colors.map((x) => x.name), ['grey', '#ff0000', 'mint']);
+  assert.ok(cells.slice(1).every((c) => c.colors.map((x) => x.name).join('/') === 'red/blue'));
+});
+
+test('multicolour cells: errors', () => {
+  const r = parse('row: red/blu 2\nrow: red/blue/green/yellow/black 2\nrow red: 2 lock=red/blue');
+  assert.deepStrictEqual(r.errors.map((e) => e.line), [1, 2, 2, 3]);
+  assert.match(r.errors[0].message, /Did you mean "blue"/);
+  assert.match(r.errors[1].message, /at most 4 colours/);
+  assert.match(r.errors[3].message, /single colour/);
+  const s = parse('score red/blue\nrow red: 2');
+  assert.deepStrictEqual(s.errors.map((e) => e.line), [1]);
+  assert.match(s.errors[0].message, /only cells/);
+});
+
+test('multicolour cells render as clipped stripes without ids', () => {
+  const r = parse('row: red/blue 2');
+  const svg = renderCard(r.cards[0]).svg;
+  assert.strictEqual((svg.match(/<svg /g) || []).length, 3); // root + one viewport per stripe
+  assert.ok(!/ id="/.test(svg));
+  assert.ok(svg.includes('fill="#d42a30"') && svg.includes('fill="#1f4b9c"'));
+});

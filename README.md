@@ -48,6 +48,7 @@ row: yellow 2-4 | blue 5 6 | red 7-12      mixed colours ( | is optional)
 row red: 10 6 2 8 3 4 12 5 9 7 11  any order
 row red: shuffle(2-12)             random but repeatable order (see seed)
 row: shuffle(red 2-6 blue 7-12)    shuffle colours and numbers together
+row: red/blue 2-12                 multicolour cells (up to 4: black/grey/white)
 row red: 2-12 "★" ""               text cell and empty cell
 row red lock=none: 2-12            no lock     (lock=blue: blue lock)
 row #ff6f00: 2-12                  hex colour

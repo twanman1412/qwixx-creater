@@ -50,13 +50,21 @@
     return '#' + r.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
   }
 
+  // Colour for lines and outlines. Very light colours (e.g. white) would vanish
+  // on the white card, so they use their darker text colour instead.
+  function ink(color) {
+    var c = hexToRgb(color.main);
+    var lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    return lum > 0.8 ? color.text : color.main;
+  }
+
   // Rough text width estimate for layout (bold condensed-ish sans).
   function textW(s, size) { return String(s).length * size * 0.52; }
 
   function n(v) { return Math.round(v * 100) / 100; }
 
   function lockIcon(cx, cy, color) {
-    var c = color.main;
+    var c = ink(color);
     var r = L.lockR;
     var out = '';
     out += '<circle cx="' + n(cx) + '" cy="' + n(cy) + '" r="' + r + '" fill="#fff" stroke="' + c + '" stroke-width="3"/>';
@@ -130,12 +138,18 @@
       var lastCellEnd = cellsX0 + r.cells.length * (L.cellW + L.cellGap) - L.cellGap;
 
       // Background band segments, one per run of equally coloured cells.
+      // Multicolour cells add one segment per stripe.
       var segs = [];
       r.cells.forEach(function (c, i) {
         var cx = cellsX0 + i * (L.cellW + L.cellGap);
         var x0 = i === 0 ? bandX : cx - L.cellGap / 2;
         var x1 = i === r.cells.length - 1 ? (r.lock ? lastCellEnd + L.cellGap / 2 : bandX + bw) : cx + L.cellW + L.cellGap / 2;
-        segs.push([x0, x1, c.color.main]);
+        var k = c.colors.length;
+        c.colors.forEach(function (col, j) {
+          var a = j === 0 ? x0 : cx + L.cellW * j / k;
+          var b = j === k - 1 ? x1 : cx + L.cellW * (j + 1) / k;
+          segs.push([a, b, col.main]);
+        });
       });
       if (r.lock) segs.push([lastCellEnd + L.cellGap / 2, bandX + bw, r.lock.main]);
       var merged = [];
@@ -154,23 +168,44 @@
       r.cells.forEach(function (c, i) {
         var x = cellsX0 + i * (L.cellW + L.cellGap);
         var cTop = top + L.bandPad;
-        s.push('<rect x="' + n(x) + '" y="' + n(cTop) + '" width="' + L.cellW + '" height="' + L.cellH + '" rx="' + L.cellR +
-          '" fill="#fff" stroke="' + mix(c.color.main, '#ffffff', 0.45) + '" stroke-width="2"/>');
+        var rect = '<rect x="' + n(x) + '" y="' + n(cTop) + '" width="' + L.cellW + '" height="' + L.cellH + '" rx="' + L.cellR + '"';
+        var text = function () { return ''; };
         if (c.text !== '') {
           var size = L.numSize;
           var tw = textW(c.text, size);
           var maxW = L.cellW - 8;
           var attrs = '';
           if (tw > maxW) attrs = ' textLength="' + maxW + '" lengthAdjust="spacingAndGlyphs"';
-          s.push('<text x="' + n(x + L.cellW / 2) + '" y="' + n(cTop + L.cellH / 2 + size * 0.35) + '" font-size="' + size +
-            '" text-anchor="middle" fill="' + c.color.text + '"' + attrs + '>' + esc(c.text) + '</text>');
+          text = function (fill) {
+            return '<text x="' + n(x + L.cellW / 2) + '" y="' + n(cTop + L.cellH / 2 + size * 0.35) + '" font-size="' + size +
+              '" text-anchor="middle" fill="' + fill + '"' + attrs + '>' + esc(c.text) + '</text>';
+          };
         }
+        var stroke = function (col) { return mix(ink(col), '#ffffff', 0.45); };
+        if (c.colors.length === 1) {
+          s.push(rect + ' fill="#fff" stroke="' + stroke(c.color) + '" stroke-width="2"/>');
+          s.push(text(c.color.text));
+          return;
+        }
+        // Multicolour cell: draw the outline and number once per colour, each
+        // cut to its own vertical stripe by a nested <svg> viewport. (Nested
+        // viewports clip without ids, so repeated cards on one page are safe.)
+        s.push(rect + ' fill="#fff"/>');
+        var k = c.colors.length, m = 2; // m: room for the stroke outside the cell
+        c.colors.forEach(function (col, j) {
+          var a = j === 0 ? x - m : x + L.cellW * j / k;
+          var b = j === k - 1 ? x + L.cellW + m : x + L.cellW * (j + 1) / k;
+          var vb = n(a) + ' ' + n(cTop - m) + ' ' + n(b - a) + ' ' + (L.cellH + 2 * m);
+          s.push('<svg x="' + n(a) + '" y="' + n(cTop - m) + '" width="' + n(b - a) + '" height="' + (L.cellH + 2 * m) +
+            '" viewBox="' + vb + '" overflow="hidden">' + rect + ' fill="none" stroke="' + stroke(col) + '" stroke-width="2"/>' +
+            text(col.text) + '</svg>');
+        });
       });
 
       if (r.lock) {
         var lcx = lastCellEnd + L.lockGap + L.lockR + 1;
         s.push('<line x1="' + n(lastCellEnd) + '" y1="' + n(cy) + '" x2="' + n(lcx - L.lockR) + '" y2="' + n(cy) + '" stroke="' +
-          mix(r.lock.main, '#000000', 0.25) + '" stroke-width="2"/>');
+          mix(ink(r.lock), '#000000', 0.25) + '" stroke-width="2"/>');
         s.push(lockIcon(lcx, cy, r.lock));
       }
     });
@@ -220,7 +255,7 @@
       var bTop = midY - L.scoreBoxH / 2;
       card.scoreColors.forEach(function (c, i) {
         if (i > 0) s.push('<text x="' + n(sx - opW / 2) + '" y="' + n(midY + 9) + '" font-size="26" text-anchor="middle" fill="#a3a5a8">+</text>');
-        s.push('<rect x="' + n(sx) + '" y="' + n(bTop) + '" width="' + n(bw) + '" height="' + L.scoreBoxH + '" rx="8" fill="#fff" stroke="' + c.main + '" stroke-width="3.5"/>');
+        s.push('<rect x="' + n(sx) + '" y="' + n(bTop) + '" width="' + n(bw) + '" height="' + L.scoreBoxH + '" rx="8" fill="' + (ink(c) === c.main ? '#fff' : c.main) + '" stroke="' + ink(c) + '" stroke-width="3.5"/>');
         sx += bw + opW;
       });
       if (penN) {
